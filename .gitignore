@@ -1,0 +1,4 @@
+*.jpg
+Urutan.txt
+__pycache__/
+*.pyc
