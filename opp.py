@@ -1,11 +1,13 @@
 from flask import Flask, request, render_template_string, make_response
 import base64
 import os
+import secrets
+from datetime import datetime, timezone, timedelta
 
 app = Flask(__name__)
 
-
-RESULT_TOKEN = os.environ.get("TUGAS_CALAS_TOKEN", "Silahkan SS untuk TTD")
+LOG_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "solved_tokens.txt")
+STATUS_KEY = os.environ.get("STATUS_KEY", "rontos123")
 
 HTML_PAGE = """
 <!DOCTYPE html>
@@ -65,11 +67,26 @@ def check():
         "fachreza",
     }:
         clean_name = guess.strip()
-        return {"message": f"Berhasil, {clean_name}! Token kamu: {RESULT_TOKEN}"}
+        token = str(secrets.randbelow(900000) + 100000)
+        wib = timezone(timedelta(hours=7))
+        timestamp = datetime.now(wib).strftime("%Y-%m-%d %H:%M:%S WIB")
+        with open(LOG_FILE, "a", encoding="utf-8") as f:
+            f.write(f"{timestamp} | {clean_name} | {token}\n")
+        return {"message": f"Berhasil, {clean_name}! Token kamu: {token}"}
     elif (isinstance(guess, int) and 1 <= guess <= 100) or isinstance(guess, str):
         return {"message": "Belum tepat."}
     else:
         return {"message": "Format tidak sesuai."}
+
+@app.route('/status')
+def status():
+    if request.args.get('key') != STATUS_KEY:
+        return "Akses ditolak.", 403
+    if not os.path.exists(LOG_FILE):
+        return "Belum ada yang berhasil.", 200, {"Content-Type": "text/plain; charset=utf-8"}
+    with open(LOG_FILE, "r", encoding="utf-8") as f:
+        content = f.read().strip() or "Belum ada yang berhasil."
+    return content, 200, {"Content-Type": "text/plain; charset=utf-8"}
 
 if __name__ == '__main__':
     port = int(os.environ.get("PORT", 5000))

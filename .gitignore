@@ -1,4 +1,5 @@
 *.jpg
 Urutan.txt
+solved_tokens.txt
 __pycache__/
 *.pyc
